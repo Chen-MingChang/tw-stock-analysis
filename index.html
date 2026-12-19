@@ -3331,7 +3331,7 @@ body::before {
   async function fetchYahooDailyRaw(symbol, range) {
     let yahooPath;
     if (range === 'full') {
-      const p1 = 946684800; // 2000-01-01T00:00:00Z
+      const p1 = 0; // 自 Yahoo Finance 該檔股票最早可取得的交易日起
       const p2 = Math.floor(Date.now() / 1000);
       yahooPath = `v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&period1=${p1}&period2=${p2}`;
     } else {
@@ -3571,7 +3571,7 @@ body::before {
         timeVisible: false,
         secondsVisible: false,
         rightOffset: 0,
-        minBarSpacing: 0.2,
+        minBarSpacing: 0.05,
       },
     });
 
@@ -3612,7 +3612,7 @@ body::before {
         timeVisible: false,
         secondsVisible: false,
         rightOffset: 0,
-        minBarSpacing: 0.2,
+        minBarSpacing: 0.05,
       },
     });
 
