@@ -3198,6 +3198,10 @@ body::before {
   let hasManualReset = false;
   let pendingResetTimer = null;
   let settingRangeUnlockTimer = null;
+  let loadedHistoryRange = '2y';   // '2y' | '5y' | '10y' | 'full'
+  let isLoadingMoreHistory = false;
+  let historyExhausted = false;
+  let latestFinMindVolMap = new Map();
 
   // MA 定義 (12.7)
   const MA_CONFIGS = [
@@ -3325,7 +3329,14 @@ body::before {
 
   // ===== 12.6 取得 K 線資料 (Yahoo + 證交所備援 + 週/月聚合) =====
   async function fetchYahooDailyRaw(symbol, range) {
-    const yahooPath = `v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`;
+    let yahooPath;
+    if (range === 'full') {
+      const p1 = 946684800; // 2000-01-01T00:00:00Z
+      const p2 = Math.floor(Date.now() / 1000);
+      yahooPath = `v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&period1=${p1}&period2=${p2}`;
+    } else {
+      yahooPath = `v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`;
+    }
     const directUrl = `https://query1.finance.yahoo.com/${yahooPath}`;
     const proxies = IS_LOCAL
       ? [LOCAL_YAHOO_PROXY + yahooPath]
@@ -3560,6 +3571,7 @@ body::before {
         timeVisible: false,
         secondsVisible: false,
         rightOffset: 0,
+        minBarSpacing: 0.2,
       },
     });
 
@@ -3600,6 +3612,7 @@ body::before {
         timeVisible: false,
         secondsVisible: false,
         rightOffset: 0,
+        minBarSpacing: 0.2,
       },
     });
 
@@ -3612,7 +3625,7 @@ body::before {
       lastValueVisible: false,
     });
 
-    // 時間軸同步
+    // 時間軸同步 + 縮放／左移時動態補載更早歷史 K 線
     mainChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
       if (!range || isSyncingRange) return;
       isSyncingRange = true;
@@ -3624,6 +3637,7 @@ body::before {
         updateVisibleRangeDisplay();
         positionMAMarkers();
         positionSeparatorLine();
+        loadMoreHistoryIfNeeded(range);
       }
     });
 
@@ -3638,6 +3652,7 @@ body::before {
         updateVisibleRangeDisplay();
         positionMAMarkers();
         positionSeparatorLine();
+        loadMoreHistoryIfNeeded(range);
       }
     });
 
@@ -4621,6 +4636,99 @@ body::before {
   });
   window.addEventListener('beforeunload', stopRealtimePolling);
 
+  // ===== 縮放或往左捲動時自動補載更早歷史 K 線（2y → 10y → 2000年至今） =====
+  async function loadMoreHistoryIfNeeded(logicalRange) {
+    if (!logicalRange || isSettingRange || isLoadingMoreHistory || historyExhausted) return;
+    if (!currentSymbol || !realCandles || realCandles.length === 0) return;
+    if (logicalRange.from > 25) return;
+
+    let nextRange = null;
+    if (loadedHistoryRange === '2y') {
+      nextRange = '10y';
+    } else if (loadedHistoryRange === '5y' || loadedHistoryRange === '10y') {
+      nextRange = 'full';
+    } else {
+      historyExhausted = true;
+      return;
+    }
+
+    isLoadingMoreHistory = true;
+    const targetSym = currentSymbol;
+    const targetPeriod = currentPeriod;
+    const oldFirstTime = realCandles[0].time;
+
+    try {
+      const wider = await fetchStockData(targetSym, targetPeriod, nextRange);
+      if (currentSymbol !== targetSym || currentPeriod !== targetPeriod) return;
+
+      const olderCandles = wider.candles.filter(c => c.time < oldFirstTime);
+      loadedHistoryRange = nextRange;
+      if (olderCandles.length === 0) {
+        historyExhausted = true;
+        return;
+      }
+      if (nextRange === 'full') {
+        historyExhausted = true;
+      }
+
+      const olderAdj = wider.adjCloses.filter(a => a.time < oldFirstTime);
+      const rawOlderVols = wider.volumes.filter(v => v.time < oldFirstTime);
+      const olderVols = rawOlderVols.map((v, idx) => {
+        const c = olderCandles[idx];
+        if (targetPeriod === '1d' && c) {
+          const ymd = formatUTCYMD(c.time);
+          const money = latestFinMindVolMap.has(ymd)
+            ? latestFinMindVolMap.get(ymd)
+            : ((v.value || 0) * c.close);
+          return {
+            time: c.time,
+            value: money,
+            color: c.close >= c.open ? '#e74c3c80' : '#27ae6080',
+          };
+        }
+        return v;
+      });
+
+      const addedCount = olderCandles.length;
+      const curLR = mainChart.timeScale().getVisibleLogicalRange();
+
+      realCandles = olderCandles.concat(realCandles);
+      realVolumes = olderVols.concat(realVolumes);
+      realAdjCloses = olderAdj.concat(realAdjCloses);
+
+      isSettingRange = true;
+      isSyncingRange = true;
+      try {
+        candleSeries.setData(realCandles);
+        if (targetPeriod === '1d') {
+          whitespaceMainSeries.setData(futureCandles.map(f => ({ time: f.time })));
+          volumeSeries.setData(realVolumes.concat(futureCandles.map(f => ({ time: f.time }))));
+        } else {
+          whitespaceMainSeries.setData([]);
+          volumeSeries.setData(realVolumes);
+        }
+        drawAllMAs();
+
+        if (curLR) {
+          const shifted = { from: curLR.from + addedCount, to: curLR.to + addedCount };
+          mainChart.timeScale().setVisibleLogicalRange(shifted);
+          volumeChart.timeScale().setVisibleLogicalRange(shifted);
+        }
+      } finally {
+        isSyncingRange = false;
+        isSettingRange = false;
+      }
+
+      updateVisibleRangeDisplay();
+      positionMAMarkers();
+      positionSeparatorLine();
+    } catch (e) {
+      console.warn('載入更早歷史資料失敗:', e);
+    } finally {
+      isLoadingMoreHistory = false;
+    }
+  }
+
   // ===== 12.5 載入股票資料 =====
   async function loadStockData(symbol, isSwitchStock = false) {
     hideError();
@@ -4635,6 +4743,10 @@ body::before {
     }
 
     const range = (currentPeriod === '1mo') ? '5y' : '2y';
+    loadedHistoryRange = range;
+    isLoadingMoreHistory = false;
+    historyExhausted = false;
+    latestFinMindVolMap = new Map();
     try {
       const result = await fetchStockData(symbol, currentPeriod, range);
       if (!result.candles || result.candles.length === 0) {
@@ -4683,6 +4795,7 @@ body::before {
         const fmVols = await window.marketIndicatorsAPI.getStockVolume(currentCleanCode, 730);
         const fmMap = new Map();
         for (const item of fmVols) fmMap.set(item.date, item.value);
+        latestFinMindVolMap = fmMap;
         realVolumes = realCandles.map((c, idx) => {
           const ymd = formatUTCYMD(c.time);
           const origShares = result.volumes[idx] ? result.volumes[idx].value : 0;
