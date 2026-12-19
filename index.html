@@ -841,6 +841,49 @@ body::before {
   position: relative;
 }
 
+.volume-legend-bar {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  background: rgba(13, 17, 23, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #cbd5e1;
+  pointer-events: none;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+.volume-legend-title {
+  font-weight: 700;
+  color: #e6edf3;
+}
+
+.volume-legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.vol-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.vol-dot.up { background: #e74c3c; }
+.vol-dot.down { background: #27ae60; }
+
 /* Dividend Card */
 .dividend-card {
   padding: 20px;
@@ -2234,6 +2277,11 @@ body::before {
             <div id="markerCrosshairLine" class="marker-crosshair-line"></div>
           </div>
           <div id="volumeChartContainer" class="volume-chart-box">
+            <div id="volumeLegendBar" class="volume-legend-bar">
+              <span id="volumeLegendTitle" class="volume-legend-title">📊 成交金額（元）</span>
+              <span class="volume-legend-key"><span class="vol-dot up"></span>收紅 (收≥開)</span>
+              <span class="volume-legend-key"><span class="vol-dot down"></span>收綠 (收&lt;開)</span>
+            </div>
             <div id="volumeTooltip" class="chart-tooltip"></div>
           </div>
         </div>
@@ -5289,10 +5337,17 @@ body::before {
   });
 
   // 12.14 週期切換
+  function updateVolumeLegendTitle() {
+    const el = document.getElementById('volumeLegendTitle');
+    if (!el) return;
+    el.textContent = (currentPeriod === '1d') ? '📊 成交金額（元）' : '📊 成交股數（股）';
+  }
+
   document.querySelectorAll('.tray-btn[data-period]').forEach(btn => {
     btn.addEventListener('click', () => {
       const period = btn.dataset.period;
       currentPeriod = period;
+      updateVolumeLegendTitle();
       document.querySelectorAll('.tray-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       if (period !== '1d') {
