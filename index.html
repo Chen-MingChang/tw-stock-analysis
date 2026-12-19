@@ -1929,70 +1929,763 @@ body::before {
   font-family: inherit;
 }
 
-/* ===== Mobile & Tablet Responsive Layout (RWD) ===== */
+/* ===== High-Density Viewport Optimization (Desktop + Tablet + Mobile) ===== */
+body {
+  padding: 8px 12px;
+}
+
+.app-container {
+  max-width: 1840px;
+  border-radius: 14px;
+}
+
+/* Compact Single-Row Top Header (Desktop) */
+.app-header {
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.header-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-header h1 {
+  font-size: 20px;
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+#marketStatusBadge {
+  padding: 3px 9px;
+  font-size: 11px;
+  margin-left: 6px;
+}
+
+#realtimeBadge,
+#apiStatusBadge {
+  padding: 3px 9px;
+  font-size: 10px;
+  margin-left: 4px;
+}
+
+/* Inline Segmented Tab Bar inside Header */
+.tab-bar {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.tab-btn {
+  padding: 6px 16px;
+  font-size: 13px;
+  border-bottom: none;
+  border-radius: 8px;
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+}
+
+.tab-btn.active::before {
+  opacity: 0;
+}
+
+.search-bar {
+  margin-top: 0;
+  flex: 1;
+  min-width: 240px;
+  max-width: 440px;
+  gap: 8px;
+}
+
+.search-input {
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 9px;
+  border-width: 1px;
+}
+
+.search-btn {
+  padding: 7px 16px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+/* Chart Page High-Density 3-Column Layout */
+.chart-page-layout {
+  margin: 10px 14px 14px;
+  gap: 12px;
+}
+
+.left-col {
+  width: 215px;
+  padding-right: 0;
+}
+
+.sr-panel {
+  width: 215px;
+  padding: 10px;
+  max-height: calc(100vh - 96px);
+  border-radius: 12px;
+}
+
+.sr-panel-title {
+  font-size: 13px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+
+.sr-quick-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.sr-quick-pill {
+  padding: 5px 6px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.sr-quick-pill.res {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.sr-quick-pill.sup {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.sr-quick-pill .q-lbl {
+  font-size: 9px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+
+.sr-quick-pill .q-val {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.sr-quick-pill.res .q-val { color: #fca5a5; }
+.sr-quick-pill.sup .q-val { color: #6ee7b7; }
+
+.sr-section-title {
+  font-size: 11px;
+  padding: 4px 6px;
+  margin-top: 7px;
+  margin-bottom: 5px;
+}
+
+.sr-divider {
+  margin: 6px 0;
+}
+
+.sr-item {
+  padding: 5px 7px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-item input[type="checkbox"] {
+  width: 12px;
+  height: 12px;
+}
+
+.sr-item-name,
+.sr-item-val {
+  font-size: 11px;
+}
+
+.right-col {
+  width: 260px;
+  padding-left: 0;
+}
+
+.watchlist-panel {
+  width: 260px;
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.watchlist-header {
+  font-size: 14px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.watchlist-input-row {
+  margin-bottom: 10px;
+  gap: 6px;
+}
+
+.watchlist-input {
+  padding: 7px 10px;
+  font-size: 13px;
+  border-radius: 8px;
+  border-width: 1px;
+}
+
+.watchlist-add-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.watchlist-list {
+  height: calc(100vh - 200px);
+  min-height: 360px;
+  max-height: 760px;
+  padding-right: 4px;
+}
+
+.watchlist-item {
+  padding: 7px 9px;
+  margin-bottom: 5px;
+  border-radius: 8px;
+  gap: 6px;
+}
+
+.wl-name {
+  font-size: 13px;
+}
+
+.wl-code {
+  font-size: 10px;
+  margin-top: 1px;
+}
+
+.wl-btn {
+  padding: 3px 7px;
+  font-size: 10px;
+  border-radius: 5px;
+}
+
+/* Center Column Compact Strips */
+.msg-box {
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.stock-info-card {
+  padding: 10px 16px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  gap: 12px;
+}
+
+.stock-name {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.stock-meta-row {
+  margin-top: 3px;
+  gap: 8px;
+}
+
+.stock-code {
+  font-size: 12px;
+}
+
+.data-source-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+.quick-div-pill {
+  display: none;
+  font-size: 11px;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  padding: 1px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.stock-price-area {
+  gap: 14px;
+}
+
+.current-price {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-change {
+  margin-left: 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.add-watchlist-btn {
+  padding: 7px 14px;
+  font-size: 13px;
+  border-radius: 9px;
+  gap: 5px;
+}
+
+.control-bar {
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  gap: 6px;
+  border-radius: 12px;
+}
+
+.btn-tray {
+  padding: 3px;
+  border-radius: 9px;
+  gap: 3px;
+}
+
+.tray-btn {
+  padding: 5px 13px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.tray-btn.active::after {
+  bottom: -4px;
+  width: 22px;
+  height: 2px;
+}
+
+.range-box {
+  padding: 5px 10px;
+  gap: 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ohlcv-box {
+  padding: 5px 10px;
+  gap: 12px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Viewport-Aware Chart Heights */
+.chart-wrapper {
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.main-chart-box {
+  height: clamp(320px, calc(100vh - 340px), 520px);
+}
+
+.ma-marker-strip {
+  height: 26px;
+}
+
+.ma-marker-arrow {
+  top: 5px;
+  font-size: 14px;
+}
+
+.volume-chart-box {
+  height: clamp(105px, 14vh, 145px);
+}
+
+/* Mobile Sub-Panel Tabs (Hidden on Desktop) */
+.mobile-sub-tabs {
+  display: none;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 8px;
+}
+
+.mobile-sub-tab {
+  flex: 1;
+  padding: 7px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.mobile-sub-tab.active {
+  background: rgba(59, 130, 246, 0.22);
+  color: #60a5fa;
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.35);
+}
+
+/* Compact 2-Column Dividend Card (Desktop) */
+.dividend-card {
+  padding: 12px 14px;
+  margin-top: 8px;
+  border-radius: 12px;
+  max-height: none;
+}
+
+.dividend-header {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.dividend-title {
+  font-size: 14px;
+}
+
+.dividend-badges {
+  gap: 8px;
+}
+
+.div-badge {
+  padding: 4px 9px;
+}
+
+.div-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.div-section-title,
+.div-section-title.first {
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.div-row {
+  padding: 6px 10px;
+  margin-bottom: 4px;
+}
+
+.div-summary-box {
+  padding: 8px;
+  margin-top: 6px;
+}
+
+/* ===== Leading Indicators High-Density Layout ===== */
+.indicators-page {
+  padding: 12px 16px 16px;
+  max-width: 1840px;
+}
+
+.ind-header {
+  margin-bottom: 10px;
+  gap: 10px;
+}
+
+.ind-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ind-title {
+  font-size: 20px;
+  margin-bottom: 0;
+}
+
+.ind-subtitle {
+  font-size: 12px;
+}
+
+.ind-source {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.ind-header-right {
+  gap: 4px;
+}
+
+.ind-nav-btn,
+.ind-refresh-all-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.ind-console-toggle-btn {
+  padding: 6px 10px;
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.ind-console-toggle-btn:hover {
+  background: rgba(59, 130, 246, 0.25);
+}
+
+/* Single-Row 5-Card Ribbon on Desktop */
+.data-console {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+
+.data-console.is-collapsed {
+  display: none;
+}
+
+.console-header {
+  margin-bottom: 8px;
+}
+
+.console-title {
+  font-size: 13px;
+}
+
+.token-open-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.console-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.console-card {
+  padding: 6px 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.cc-left {
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cc-name {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-right {
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cc-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.cc-status {
+  min-width: 0;
+  font-size: 10px;
+  flex: 1;
+}
+
+.console-tip {
+  padding: 5px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Quick Column Toggle Pill Bar (Always visible above table) */
+.quick-col-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-col-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-col-label {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.quick-col-pill {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.5);
+  color: #94a3b8;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.quick-col-pill.active {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.55);
+  color: #93c5fd;
+}
+
+.quick-col-hint {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Full-Viewport Table Density + Sticky Left Date Column */
+.ind-table-outer {
+  max-height: calc(100vh - 190px);
+  border-radius: 12px;
+}
+
+.ind-table-scroll {
+  max-height: calc(100vh - 192px);
+  -webkit-overflow-scrolling: touch;
+}
+
+.ind-table {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ind-table thead th {
+  padding: 9px 8px;
+  font-size: 12px;
+}
+
+.ind-table tbody td {
+  padding: 7px 8px;
+}
+
+.ind-table thead th.col-date {
+  left: 0;
+  z-index: 25;
+}
+
+.ind-table tbody td.col-date {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background: #0f172a;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.3);
+}
+
+.w-80  { width: 64px;  min-width: 64px; }
+.w-100 { width: 84px;  min-width: 84px; }
+.w-110 { width: 92px;  min-width: 92px; }
+.w-120 { width: 98px;  min-width: 98px; }
+.w-130 { width: 108px; min-width: 108px; }
+
+/* ===== Tablet & Mobile Responsive Overrides (<= 1100px) ===== */
 @media (max-width: 1100px) {
   body {
-    padding: 8px;
+    padding: 0;
   }
 
   .app-container {
-    border-radius: 14px;
+    border-radius: 0;
+    border: none;
+    min-height: 100vh;
   }
 
   .app-header {
-    padding: 18px 16px;
+    padding: 8px 10px;
+    gap: 6px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .header-brand-row {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
   }
 
   .app-header h1 {
-    font-size: 22px;
-    margin-bottom: 12px;
-    gap: 6px;
+    font-size: 16px;
+    gap: 4px;
   }
 
   #marketStatusBadge,
   #realtimeBadge,
   #apiStatusBadge {
+    font-size: 10px;
+    padding: 2px 7px;
     margin-left: 0;
-    font-size: 11px;
+  }
+
+  .tab-bar {
+    padding: 2px;
+  }
+
+  .tab-btn {
     padding: 4px 10px;
+    font-size: 12px;
   }
 
   .search-bar {
-    margin-top: 12px;
-    gap: 8px;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    gap: 6px;
   }
 
   .search-input {
-    padding: 11px 14px;
-    font-size: 15px;
+    padding: 7px 10px;
+    font-size: 14px;
     min-width: 0;
   }
 
   .search-btn {
-    padding: 11px 18px;
-    font-size: 15px;
+    padding: 7px 14px;
+    font-size: 13px;
     white-space: nowrap;
   }
 
-  .tab-bar {
-    padding: 0 12px;
-    gap: 4px;
-  }
-
-  .tab-btn {
-    flex: 1;
-    padding: 12px 10px;
-    font-size: 14px;
-    text-align: center;
-  }
-
   .chart-page-layout {
-    margin: 14px 12px 24px;
+    margin: 6px 8px 16px;
     flex-direction: column;
-    gap: 16px;
+    gap: 8px;
   }
 
-  /* 手機版順序：圖表主區 → 追蹤清單 → 支撐壓力 */
   .center-col {
     order: 1;
     width: 100%;
@@ -2001,113 +2694,152 @@ body::before {
   .right-col {
     order: 2;
     width: 100%;
-    padding-left: 0;
   }
 
   .left-col {
     order: 3;
     width: 100%;
-    padding-right: 0;
+  }
+
+  .mobile-sub-tabs {
+    display: flex;
+  }
+
+  /* 手機分頁控制：依選擇只顯示目標子面板，避免長頁捲動 */
+  .chart-page-layout.m-tab-watchlist .left-col,
+  .chart-page-layout.m-tab-watchlist #dividendCard {
+    display: none !important;
+  }
+
+  .chart-page-layout.m-tab-sr .right-col,
+  .chart-page-layout.m-tab-sr #dividendCard {
+    display: none !important;
+  }
+
+  .chart-page-layout.m-tab-dividend .left-col,
+  .chart-page-layout.m-tab-dividend .right-col {
+    display: none !important;
   }
 
   .sr-panel {
     width: 100%;
-    max-height: 420px;
+    max-height: 460px;
   }
 
   .watchlist-panel {
     width: 100%;
-    padding: 16px;
+    padding: 10px;
   }
 
   .watchlist-list {
     height: auto;
+    min-height: 0;
     max-height: 360px;
   }
 
   .stock-info-card {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 16px;
-    margin-bottom: 14px;
-    gap: 12px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
   .stock-name {
-    font-size: 22px;
+    font-size: 17px;
+  }
+
+  .stock-meta-row {
+    gap: 6px;
   }
 
   .stock-price-area {
     width: 100%;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 
   .current-price {
-    font-size: 28px;
+    font-size: 22px;
   }
 
   .price-change {
-    font-size: 15px;
-    margin-left: 10px;
+    font-size: 13px;
+    margin-left: 6px;
   }
 
   .add-watchlist-btn {
-    padding: 10px 16px;
-    font-size: 13px;
+    padding: 6px 11px;
+    font-size: 12px;
   }
 
   .control-bar {
-    padding: 12px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    gap: 5px;
+  }
+
+  .control-row-1 {
+    gap: 6px;
   }
 
   .tray-btn {
-    padding: 8px 14px;
-    font-size: 13px;
+    padding: 4px 10px;
+    font-size: 12px;
   }
 
   .range-box {
     width: 100%;
     overflow-x: auto;
-    padding: 8px 12px;
-    gap: 10px;
+    padding: 4px 8px;
+    gap: 8px;
+    font-size: 11px;
   }
 
   .ohlcv-box {
-    padding: 8px 12px;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 5px 8px;
+    gap: 4px 8px;
+  }
+
+  .ohlcv-box .kv-pair {
+    justify-content: space-between;
   }
 
   .main-chart-box {
-    height: 360px;
+    height: clamp(240px, 39vh, 340px);
   }
 
   .volume-chart-box {
-    height: 120px;
+    height: 96px;
   }
 
-  .dividend-card {
-    padding: 14px;
+  .volume-legend-bar {
+    font-size: 10px;
+    padding: 2px 7px;
+    gap: 6px;
   }
 
-  .dividend-badges {
-    gap: 8px;
+  .div-two-col {
+    grid-template-columns: 1fr;
   }
 
-  /* Leading Indicators mobile layout */
+  /* Leading Indicators Mobile */
   .indicators-page {
-    padding: 16px 12px 24px;
+    padding: 8px 8px 16px;
   }
 
   .ind-header {
     flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 16px;
+    align-items: stretch;
+    margin-bottom: 8px;
+    gap: 6px;
   }
 
   .ind-title {
-    font-size: 22px;
+    font-size: 17px;
   }
 
   .ind-header-right {
@@ -2117,14 +2849,17 @@ body::before {
 
   .ind-btn-row {
     width: 100%;
+    gap: 5px;
   }
 
   .ind-nav-btn,
-  .ind-refresh-all-btn {
+  .ind-refresh-all-btn,
+  .ind-console-toggle-btn {
     flex: 1;
-    padding: 10px 8px;
-    font-size: 13px;
+    padding: 7px 6px;
+    font-size: 12px;
     text-align: center;
+    white-space: nowrap;
   }
 
   .ind-status-text {
@@ -2136,76 +2871,67 @@ body::before {
   }
 
   .console-card {
-    flex-wrap: wrap;
+    flex-direction: row;
+    align-items: center;
   }
 
   .ind-table-outer {
-    max-height: 70vh;
-    border-radius: 12px;
+    max-height: calc(100vh - 205px);
   }
 
   .ind-table-scroll {
-    max-height: 68vh;
-    -webkit-overflow-scrolling: touch;
+    max-height: calc(100vh - 207px);
   }
 
   .ind-table {
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .ind-table thead th {
-    padding: 12px 8px;
+    padding: 8px 6px;
+    font-size: 11px;
   }
 
   .ind-table tbody td {
-    padding: 10px 8px;
+    padding: 7px 6px;
   }
 
-  /* 手機橫向捲動表格時固定左側日期欄 */
-  .ind-table thead th.col-date {
-    left: 0;
-    z-index: 25;
-  }
-
-  .ind-table tbody td.col-date {
-    position: sticky;
-    left: 0;
-    z-index: 10;
-    background: #0f172a;
-    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+  .quick-col-hint {
+    display: none;
   }
 }
 </style>
 </head>
 <body>
 <div class="app-container">
-  <!-- Header -->
+  <!-- Header (Unified Compact Bar) -->
   <header class="app-header">
-    <h1>
-      <span class="title-text">台股分析系統</span>
-      <span id="marketStatusBadge" class="status-pill">盤後</span>
-      <span id="realtimeBadge" class="status-pill">即時更新中</span>
-      <span id="apiStatusBadge" class="status-pill">API: 正常</span>
-    </h1>
+    <div class="header-brand-row">
+      <h1>
+        <span class="title-text">台股分析系統</span>
+        <span id="marketStatusBadge" class="status-pill">盤後</span>
+        <span id="realtimeBadge" class="status-pill">即時更新中</span>
+        <span id="apiStatusBadge" class="status-pill">API: 正常</span>
+      </h1>
+      <nav class="tab-bar">
+        <button id="tabChartBtn" class="tab-btn active" data-tab="chart">線圖分析</button>
+        <button id="tabIndicatorsBtn" class="tab-btn" data-tab="indicators">先行指標分析</button>
+      </nav>
+    </div>
     <div class="search-bar">
       <input type="text" id="stockInput" class="search-input" placeholder="輸入股票代號或名稱（例如：2330 或 台積電）" autocomplete="off">
       <button id="searchBtn" class="search-btn">查詢</button>
     </div>
   </header>
 
-  <!-- Tabs -->
-  <nav class="tab-bar">
-    <button id="tabChartBtn" class="tab-btn active" data-tab="chart">線圖分析</button>
-    <button id="tabIndicatorsBtn" class="tab-btn" data-tab="indicators">先行指標分析</button>
-  </nav>
-
   <!-- Page 1: Chart Analysis -->
   <section id="chartPage">
-    <div class="chart-page-layout">
+    <div id="chartPageLayout" class="chart-page-layout m-tab-watchlist">
       <!-- Left Column: Support / Resistance -->
       <aside class="left-col">
         <div class="card-panel sr-panel thin-scroll">
           <div class="sr-panel-title"><span>支撐/壓力參考</span></div>
+          <div id="srQuickSummary" class="sr-quick-summary"></div>
           <div id="srPanelContent"></div>
         </div>
       </aside>
@@ -2222,6 +2948,7 @@ body::before {
             <div class="stock-meta-row">
               <span id="stockCodeDisplay" class="stock-code"></span>
               <span id="dataSourceBadge" class="data-source-badge"></span>
+              <span id="quickDivPill" class="quick-div-pill"></span>
               <span id="updateTimeDisplay" class="update-time-text"></span>
             </div>
           </div>
@@ -2246,7 +2973,7 @@ body::before {
                 <button class="tray-btn" data-period="1mo">月K</button>
               </div>
               <div class="btn-tray">
-                <button id="resetViewBtn" class="tray-btn" title="重設為50天+未來5天視圖">🔄 重置視圖</button>
+                <button id="resetViewBtn" class="tray-btn" title="重設為50天+未來5天視圖">🔄 重置</button>
               </div>
             </div>
             <div class="range-box">
@@ -2286,6 +3013,14 @@ body::before {
           </div>
         </div>
 
+        <!-- Mobile Sub-Panel Quick Switcher -->
+        <div id="mobileSubTabs" class="mobile-sub-tabs">
+          <button class="mobile-sub-tab active" data-mtab="watchlist">📋 追蹤清單</button>
+          <button class="mobile-sub-tab" data-mtab="sr">🎯 支撐壓力</button>
+          <button class="mobile-sub-tab" data-mtab="dividend">💰 配息</button>
+          <button class="mobile-sub-tab" data-mtab="all">展開全部</button>
+        </div>
+
         <!-- Dividend Card -->
         <div id="dividendCard" class="card-soft dividend-card thin-scroll">
           <div class="dividend-header">
@@ -2296,20 +3031,26 @@ body::before {
               <div class="div-badge exdate"><span class="lbl">本次除息：</span><span id="divNextExVal" class="val">--</span></div>
             </div>
           </div>
-          <div class="div-section-title first">今年配息明細</div>
-          <div id="divThisYearList"></div>
-          <div id="divSummaryBox" class="div-summary-box" style="display:none;">
-            <div class="div-summary-item">
-              <div class="lbl">已配總額</div>
-              <div id="divTotalPaidVal" class="val-blue">--</div>
+          <div class="div-two-col">
+            <div>
+              <div class="div-section-title first">今年配息明細</div>
+              <div id="divThisYearList"></div>
+              <div id="divSummaryBox" class="div-summary-box" style="display:none;">
+                <div class="div-summary-item">
+                  <div class="lbl">已配總額</div>
+                  <div id="divTotalPaidVal" class="val-blue">--</div>
+                </div>
+                <div class="div-summary-item">
+                  <div class="lbl">年化殖利率 (估算)</div>
+                  <div id="divAnnualYieldVal" class="val-purple">--</div>
+                </div>
+              </div>
             </div>
-            <div class="div-summary-item">
-              <div class="lbl">年化殖利率 (估算)</div>
-              <div id="divAnnualYieldVal" class="val-purple">--</div>
+            <div>
+              <div class="div-section-title">近五年配息紀錄</div>
+              <div id="divFiveYearList"></div>
             </div>
           </div>
-          <div class="div-section-title">近五年配息紀錄</div>
-          <div id="divFiveYearList"></div>
         </div>
       </main>
 
@@ -2336,8 +3077,10 @@ body::before {
   <section id="indicatorsPage" class="indicators-page">
     <div class="ind-header">
       <div>
-        <div class="ind-title"><span>先行指標分析</span></div>
-        <div class="ind-subtitle">近20個交易日市場動能數據</div>
+        <div class="ind-title-group">
+          <div class="ind-title"><span>先行指標分析</span></div>
+          <div class="ind-subtitle">近20個交易日市場動能數據</div>
+        </div>
         <div class="ind-source">數據來源：FinMind API（透過代理）</div>
       </div>
       <div class="ind-header-right">
@@ -2345,13 +3088,14 @@ body::before {
           <button id="indPrevBtn" class="ind-nav-btn" title="往前（較近的時間）">◀️ 前</button>
           <button id="indNextBtn" class="ind-nav-btn" title="往後（較早的時間）">後 ▶️</button>
           <button id="indRefreshAllBtn" class="ind-refresh-all-btn" title="刷新所有數據（三大法人、成交金額、期貨、法人小台未平倉）">🔄 全部更新</button>
+          <button id="toggleConsoleBtn" class="ind-console-toggle-btn" title="展開/收起數據控制台">⚡ 控制台 ▾</button>
         </div>
         <div id="indicatorsStatusText" class="ind-status-text"></div>
       </div>
     </div>
 
     <!-- Data Control Console -->
-    <div class="data-console">
+    <div id="dataConsoleBox" class="data-console">
       <div class="console-header">
         <div class="console-title"><span class="icon">⚡</span><span>數據控制台</span></div>
         <button id="openTokenModalBtn" class="token-open-btn">🔑 API Token</button>
@@ -2407,7 +3151,7 @@ body::before {
         <!-- E -->
         <div class="console-card sec-e">
           <div class="cc-left">
-            <span class="cc-name">💳 信用交易（證交所，2026/8/3 起）</span>
+            <span class="cc-name">💳 信用交易（2026/8/3 起）</span>
             <span class="fee-badge free">✓ 免費</span>
           </div>
           <div class="cc-right">
@@ -2420,6 +3164,17 @@ body::before {
         <span class="tip-icon">💡</span>
         <span class="tip-bold">操作提示：</span>點擊 🔄 刷新單項數據，📊 展開隱藏欄位。韭菜指數 = (法人小台未平倉 / 小台總OI) × -100%
       </div>
+    </div>
+
+    <!-- Quick Column Toggle Bar -->
+    <div class="quick-col-bar">
+      <div class="quick-col-pills">
+        <span class="quick-col-label">顯示明細：</span>
+        <button id="quickPillPrice" class="quick-col-pill" type="button">收盤/成交額</button>
+        <button id="quickPillFutures" class="quick-col-pill" type="button">外資期貨未平倉</button>
+        <button id="quickPillRetail" class="quick-col-pill active" type="button">法人小台/總OI</button>
+      </div>
+      <span class="quick-col-hint">左右滑動可檢視完整 16 欄（左側日期欄已固定）</span>
     </div>
 
     <!-- Warnings -->
@@ -3708,18 +4463,25 @@ body::before {
     mainChart.subscribeCrosshairMove((param) => handleCrosshairEvent(param, 'main'));
     volumeChart.subscribeCrosshairMove((param) => handleCrosshairEvent(param, 'volume'));
 
-    window.addEventListener('resize', () => {
+    const syncChartSizes = () => {
       if (!mainChart || !volumeChart) return;
       const w = els.mainChartContainer.clientWidth;
-      const mh = els.mainChartContainer.clientHeight || 500;
-      const vh = els.volumeChartContainer.clientHeight || 150;
+      const mh = els.mainChartContainer.clientHeight || 420;
+      const vh = els.volumeChartContainer.clientHeight || 120;
       if (w > 0) {
         mainChart.applyOptions({ width: w, height: mh });
         volumeChart.applyOptions({ width: w, height: vh });
         positionMAMarkers();
         positionSeparatorLine();
       }
-    });
+    };
+
+    window.addEventListener('resize', syncChartSizes);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncChartSizes);
+      ro.observe(els.mainChartContainer);
+      ro.observe(els.volumeChartContainer);
+    }
   }
 
   function handleCrosshairEvent(param, source) {
@@ -3818,6 +4580,7 @@ body::before {
     els.barDate.textContent = formatUTCYMD(candle.time);
     els.barOpen.textContent = Number(candle.open).toFixed(2);
     els.barClose.textContent = Number(candle.close).toFixed(2);
+    els.barClose.style.color = (candle.close >= candle.open) ? '#ff6b6b' : '#51cf66';
     els.barHigh.textContent = Number(candle.high).toFixed(2);
     els.barLow.textContent = Number(candle.low).toFixed(2);
     els.barVol.textContent = formatMoneyOrVol(volObj ? volObj.value : 0);
@@ -4217,6 +4980,25 @@ body::before {
       selectedSRKeys.add(nearestResistance);
     }
 
+    // 頂部最近壓力／支撐速覽膠囊（免捲動即可一眼看到關鍵價位與距離%）
+    const quickSummaryEl = document.getElementById('srQuickSummary');
+    if (quickSummaryEl) {
+      const resItem = allItems.find(it => it.key === nearestResistance);
+      const supItem = allItems.find(it => it.key === nearestSupport);
+      const resPct = resItem && currentPrice > 0 ? `+${(((resItem.value - currentPrice) / currentPrice) * 100).toFixed(1)}%` : '';
+      const supPct = supItem && currentPrice > 0 ? `${(((supItem.value - currentPrice) / currentPrice) * 100).toFixed(1)}%` : '';
+      quickSummaryEl.innerHTML = `
+        <div class="sr-quick-pill res">
+          <div class="q-lbl"><span>最近壓力</span><span>${resPct}</span></div>
+          <div class="q-val">${resItem ? resItem.value.toFixed(2) : '--'}</div>
+        </div>
+        <div class="sr-quick-pill sup">
+          <div class="q-lbl"><span>最近支撐</span><span>${supPct}</span></div>
+          <div class="q-val">${supItem ? supItem.value.toFixed(2) : '--'}</div>
+        </div>
+      `;
+    }
+
     // 繪製面板
     builtGroups.forEach((grp, idx) => {
       if (idx > 0) {
@@ -4463,6 +5245,17 @@ body::before {
     els.divTypeVal.textContent = typeLabel;
     els.divProgressVal.textContent = `${thisYear.length}/${expectedCount}`;
     els.divNextExVal.textContent = nextExStr;
+
+    // 同步顯示精簡配息速覽於頂部股票資訊列
+    const quickDivEl = document.getElementById('quickDivPill');
+    if (quickDivEl) {
+      if (currentPeriod === '1d' && (allDivs.length > 0)) {
+        quickDivEl.textContent = `💰 ${typeLabel} ${thisYear.length}/${expectedCount} · 除息 ${nextExStr}`;
+        quickDivEl.style.display = 'inline-block';
+      } else {
+        quickDivEl.style.display = 'none';
+      }
+    }
 
     // 今年明細
     if (thisYear.length === 0) {
@@ -5353,6 +6146,8 @@ body::before {
       if (period !== '1d') {
         els.separatorLine.style.display = 'none';
         els.dividendCard.style.display = 'none';
+        const qd = document.getElementById('quickDivPill');
+        if (qd) qd.style.display = 'none';
       }
       if (currentSymbol) {
         loadStockData(currentSymbol, false).catch(() => {});
@@ -5362,6 +6157,20 @@ body::before {
 
   els.resetViewBtn.addEventListener('click', () => {
     resetChartView(true);
+  });
+
+  // 手機版子面板快速切換（追蹤清單 / 支撐壓力 / 配息 / 展開全部）
+  const chartPageLayoutEl = document.getElementById('chartPageLayout');
+  document.querySelectorAll('#mobileSubTabs .mobile-sub-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mtab = btn.dataset.mtab;
+      document.querySelectorAll('#mobileSubTabs .mobile-sub-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (chartPageLayoutEl) {
+        chartPageLayoutEl.classList.remove('m-tab-watchlist', 'm-tab-sr', 'm-tab-dividend', 'm-tab-all');
+        chartPageLayoutEl.classList.add(`m-tab-${mtab}`);
+      }
+    });
   });
 
   // ===== 13. 先行指標分析頁 =====
@@ -5434,6 +6243,14 @@ body::before {
     indEls.togglePriceDetailBtn.classList.toggle('active', vis.price);
     indEls.toggleFuturesDetailBtn.classList.toggle('active', vis.futures);
     indEls.toggleRetailDetailBtn.classList.toggle('active', vis.retail);
+
+    // 同步快速欄位切換膠囊狀態
+    const qpPrice = document.getElementById('quickPillPrice');
+    const qpFutures = document.getElementById('quickPillFutures');
+    const qpRetail = document.getElementById('quickPillRetail');
+    if (qpPrice) qpPrice.classList.toggle('active', vis.price);
+    if (qpFutures) qpFutures.classList.toggle('active', vis.futures);
+    if (qpRetail) qpRetail.classList.toggle('active', vis.retail);
   }
 
   function animateToggleBtn(btn) {
@@ -6045,6 +6862,30 @@ body::before {
     indEls.togglePriceDetailBtn.addEventListener('click', () => toggleDetailGroup('price'));
     indEls.toggleFuturesDetailBtn.addEventListener('click', () => toggleDetailGroup('futures'));
     indEls.toggleRetailDetailBtn.addEventListener('click', () => toggleDetailGroup('retail'));
+
+    const qpPrice = document.getElementById('quickPillPrice');
+    const qpFutures = document.getElementById('quickPillFutures');
+    const qpRetail = document.getElementById('quickPillRetail');
+    if (qpPrice) qpPrice.addEventListener('click', () => toggleDetailGroup('price'));
+    if (qpFutures) qpFutures.addEventListener('click', () => toggleDetailGroup('futures'));
+    if (qpRetail) qpRetail.addEventListener('click', () => toggleDetailGroup('retail'));
+
+    // 數據控制台折疊（手機預設收合以把空間留給表格，桌機預設展開）
+    const consoleBox = document.getElementById('dataConsoleBox');
+    const consoleToggleBtn = document.getElementById('toggleConsoleBtn');
+    if (consoleBox && consoleToggleBtn) {
+      const setConsoleCollapsed = (collapsed) => {
+        consoleBox.classList.toggle('is-collapsed', collapsed);
+        consoleToggleBtn.textContent = collapsed ? '⚡ 控制台 ▸' : '⚡ 控制台 ▾';
+        setTimeout(updateScrollHints, 100);
+      };
+      if (window.innerWidth <= 1100) {
+        setConsoleCollapsed(true);
+      }
+      consoleToggleBtn.addEventListener('click', () => {
+        setConsoleCollapsed(!consoleBox.classList.contains('is-collapsed'));
+      });
+    }
 
     // 五個單項刷新
     indEls.refreshVolumeBtn.addEventListener('click', () => {
