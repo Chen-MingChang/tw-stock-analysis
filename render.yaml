@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: tw-stock-analysis
+    runtime: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server_with_proxy.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: TZ
+        value: Asia/Taipei
+      - key: STOCK_NO_BROWSER
+        value: "1"

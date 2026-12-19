@@ -1,0 +1,6 @@
+stock_helper.db
+stock_helper.db-*
+__pycache__/
+*.pyc
+.env
+.DS_Store
