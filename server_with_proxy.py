@@ -28,6 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta
 
 try:
@@ -776,7 +777,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-FinMind-Token")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
@@ -790,6 +791,8 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.handle_get_watchlist()
         elif path == "/api/indicators":
             self.handle_get_indicators(qs)
+        elif path == "/api/institutional":
+            self.handle_get_institutional(qs)
         elif path == "/api/retail_ratio":
             self.handle_get_retail_ratio(qs)
         elif path == "/api/mtx_total_oi":
@@ -937,6 +940,158 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "timestamp": r["timestamp"],
                 })
             self.send_json(result)
+        except Exception as e:
+            self.send_error(500, str(e))
+
+    # ---------- 5.2b Institutional Investors (TWSE BFI82U) ----------
+    def _fetch_twse_bfi82u_day(self, ymd_str):
+        """抓取單日證交所三大法人買賣金額統計 (BFI82U)，回傳億元數值 dict 或 None"""
+        compact_date = ymd_str.replace("-", "")
+        url = f"https://www.twse.com.tw/rwd/zh/fund/BFI82U?type=day&dayDate={compact_date}&response=json"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                "Referer": "https://www.twse.com.tw/zh/trading/foreign/bfi82u.html",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10, context=create_unverified_ssl()) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+            payload = json.loads(raw)
+        except Exception:
+            return None
+
+        if payload.get("stat") != "OK" or not isinstance(payload.get("data"), list):
+            return None
+
+        def _num(s):
+            return float(str(s).replace(",", "").strip()) / 1e8
+
+        rec = {
+            "date": ymd_str,
+            "foreign_buy": 0.0, "foreign_sell": 0.0, "foreign_net": 0.0,
+            "trust_buy": 0.0, "trust_sell": 0.0, "trust_net": 0.0,
+            "dealer_buy": 0.0, "dealer_sell": 0.0, "dealer_net": 0.0,
+        }
+        matched = False
+        for row in payload["data"]:
+            if not isinstance(row, list) or len(row) < 4:
+                continue
+            name = str(row[0]).strip()
+            try:
+                buy_v, sell_v, net_v = _num(row[1]), _num(row[2]), _num(row[3])
+            except (TypeError, ValueError):
+                continue
+            if "外資及陸資" in name or "外資自營商" in name:
+                rec["foreign_buy"] += buy_v
+                rec["foreign_sell"] += sell_v
+                rec["foreign_net"] += net_v
+                matched = True
+            elif "投信" in name:
+                rec["trust_buy"] += buy_v
+                rec["trust_sell"] += sell_v
+                rec["trust_net"] += net_v
+                matched = True
+            elif "自營商" in name:
+                rec["dealer_buy"] += buy_v
+                rec["dealer_sell"] += sell_v
+                rec["dealer_net"] += net_v
+                matched = True
+        return rec if matched else None
+
+    def handle_get_institutional(self, qs):
+        try:
+            start_date = qs.get("start_date", [None])[0]
+            end_date = qs.get("end_date", [None])[0]
+            refresh = qs.get("refresh", [""])[0].lower() == "true"
+            if not start_date or not end_date:
+                today = datetime.now().date()
+                end_date = today.strftime("%Y-%m-%d")
+                start_date = (today - timedelta(days=45)).strftime("%Y-%m-%d")
+
+            existing = set()
+            if not refresh:
+                existing = get_existing_dates_in_range(
+                    "indicators", start_date, end_date, extra_where="foreign_net IS NOT NULL"
+                )
+            missing = find_missing_weekdays(start_date, end_date, existing)
+            if missing and (refresh or should_attempt_gap("institutional", missing[0], missing[-1])):
+                fetched = []
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    futures = {pool.submit(self._fetch_twse_bfi82u_day, d): d for d in missing}
+                    for fut in as_completed(futures):
+                        res = fut.result()
+                        if res:
+                            fetched.append(res)
+                if fetched:
+                    now_iso = datetime.now().isoformat()
+                    conn = get_db_connection()
+                    try:
+                        cur = conn.cursor()
+                        cur.executemany(
+                            """
+                            INSERT INTO indicators (
+                                date, foreign_buy, foreign_sell, foreign_net,
+                                trust_buy, trust_sell, trust_net,
+                                dealer_buy, dealer_sell, dealer_net, timestamp
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            ON CONFLICT(date) DO UPDATE SET
+                                foreign_buy = excluded.foreign_buy,
+                                foreign_sell = excluded.foreign_sell,
+                                foreign_net = excluded.foreign_net,
+                                trust_buy = excluded.trust_buy,
+                                trust_sell = excluded.trust_sell,
+                                trust_net = excluded.trust_net,
+                                dealer_buy = excluded.dealer_buy,
+                                dealer_sell = excluded.dealer_sell,
+                                dealer_net = excluded.dealer_net,
+                                timestamp = excluded.timestamp
+                            """,
+                            [
+                                (
+                                    r["date"],
+                                    r["foreign_buy"], r["foreign_sell"], r["foreign_net"],
+                                    r["trust_buy"], r["trust_sell"], r["trust_net"],
+                                    r["dealer_buy"], r["dealer_sell"], r["dealer_net"],
+                                    now_iso,
+                                )
+                                for r in fetched
+                            ],
+                        )
+                        conn.commit()
+                    finally:
+                        conn.close()
+
+            conn = get_db_connection()
+            try:
+                cur = conn.cursor()
+                cur.execute(
+                    """
+                    SELECT date, foreign_buy, foreign_sell, foreign_net,
+                           trust_buy, trust_sell, trust_net,
+                           dealer_buy, dealer_sell, dealer_net
+                    FROM indicators
+                    WHERE date >= ? AND date <= ? AND foreign_net IS NOT NULL
+                    ORDER BY date ASC
+                    """,
+                    (start_date, end_date),
+                )
+                rows = cur.fetchall()
+            finally:
+                conn.close()
+
+            data = [
+                {
+                    "date": r["date"],
+                    "foreign": {"buy": r["foreign_buy"], "sell": r["foreign_sell"], "net": r["foreign_net"]},
+                    "trust": {"buy": r["trust_buy"], "sell": r["trust_sell"], "net": r["trust_net"]},
+                    "dealer": {"buy": r["dealer_buy"], "sell": r["dealer_sell"], "net": r["dealer_net"]},
+                }
+                for r in rows
+            ]
+            self.send_json({"source": "twse", "data": data})
         except Exception as e:
             self.send_error(500, str(e))
 

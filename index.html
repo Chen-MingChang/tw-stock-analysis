@@ -3657,34 +3657,51 @@ body {
       }
 
       try {
-        const rows = await this._fetchFinMind('TaiwanStockTotalInstitutionalInvestors', startDate, endDate);
         const byDate = new Map();
-        for (const r of rows) {
-          const d = r.date;
-          if (!d) continue;
-          if (!byDate.has(d)) {
-            byDate.set(d, {
-              date: d,
-              foreign: { buy: 0, sell: 0, net: 0 },
-              trust: { buy: 0, sell: 0, net: 0 },
-              dealer: { buy: 0, sell: 0, net: 0 },
-            });
+        let loadedFromServer = false;
+        try {
+          const url = `/api/institutional?start_date=${startDate}&end_date=${endDate}${force ? '&refresh=true' : ''}`;
+          const resp = await fetch(url);
+          if (resp.ok) {
+            const json = await resp.json();
+            if (json && Array.isArray(json.data) && json.data.length > 0) {
+              for (const item of json.data) {
+                if (item && item.date) byDate.set(item.date, item);
+              }
+              loadedFromServer = byDate.size > 0;
+            }
           }
-          const rec = byDate.get(d);
-          const buy = (Number(r.buy) || 0) / 1e8;
-          const sell = (Number(r.sell) || 0) / 1e8;
-          if (r.name === 'Foreign_Investor') {
-            rec.foreign.buy = buy;
-            rec.foreign.sell = sell;
-            rec.foreign.net = buy - sell;
-          } else if (r.name === 'Investment_Trust') {
-            rec.trust.buy = buy;
-            rec.trust.sell = sell;
-            rec.trust.net = buy - sell;
-          } else if (r.name === 'Dealer_self' || r.name === 'Dealer_Hedging') {
-            rec.dealer.buy += buy;
-            rec.dealer.sell += sell;
-            rec.dealer.net = rec.dealer.buy - rec.dealer.sell;
+        } catch (e) {}
+
+        if (!loadedFromServer) {
+          const rows = await this._fetchFinMind('TaiwanStockTotalInstitutionalInvestors', startDate, endDate);
+          for (const r of rows) {
+            const d = r.date;
+            if (!d) continue;
+            if (!byDate.has(d)) {
+              byDate.set(d, {
+                date: d,
+                foreign: { buy: 0, sell: 0, net: 0 },
+                trust: { buy: 0, sell: 0, net: 0 },
+                dealer: { buy: 0, sell: 0, net: 0 },
+              });
+            }
+            const rec = byDate.get(d);
+            const buy = (Number(r.buy) || 0) / 1e8;
+            const sell = (Number(r.sell) || 0) / 1e8;
+            if (r.name === 'Foreign_Investor') {
+              rec.foreign.buy = buy;
+              rec.foreign.sell = sell;
+              rec.foreign.net = buy - sell;
+            } else if (r.name === 'Investment_Trust') {
+              rec.trust.buy = buy;
+              rec.trust.sell = sell;
+              rec.trust.net = buy - sell;
+            } else if (r.name === 'Dealer_self' || r.name === 'Dealer_Hedging') {
+              rec.dealer.buy += buy;
+              rec.dealer.sell += sell;
+              rec.dealer.net = rec.dealer.buy - rec.dealer.sell;
+            }
           }
         }
 
