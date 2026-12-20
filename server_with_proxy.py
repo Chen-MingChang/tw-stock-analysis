@@ -170,6 +170,7 @@ STOCK_CODE_NAMES = {
 # 全域鎖與節流／快取狀態
 GLOBAL_SYNC_LOCK = threading.Lock()
 SCRIPT_LAST_RUN = {}      # key: (script_name, args_tuple) -> float timestamp
+SCRIPT_LAST_ERROR = {}    # key: script_name -> str last error message
 GAP_ATTEMPTS = {}         # key: (category, gap_first, gap_last) -> float timestamp
 FMTQIK_CACHE = {}         # key: "YYYY-MM" -> {"data": {date: {value, close_price}}, "fetched_at": float}
 FMTQIK_LOCK = threading.Lock()
@@ -290,18 +291,22 @@ def find_missing_weekdays(start_str, end_str, existing_dates):
     return missing
 
 
-def run_update_script(script_name, args=(), min_interval=60):
-    """6.2 以目前 Python 直譯器執行子腳本，並依 (script_name, args) 節流"""
+def run_update_script(script_name, args=(), min_interval=60, env_overrides=None):
+    """6.2 以目前 Python 直譯器執行子腳本，並依 (script_name, args) 節流；失敗時不鎖定節流"""
     key = (script_name, tuple(args))
     with GLOBAL_SYNC_LOCK:
         now = time.time()
         last = SCRIPT_LAST_RUN.get(key)
         if last is not None and (now - last) < min_interval:
             return False
-        SCRIPT_LAST_RUN[key] = now
 
         script_path = os.path.join(os.getcwd(), script_name)
         cmd = [sys.executable, script_path] + list(args)
+        env = os.environ.copy()
+        if env_overrides:
+            for k, v in env_overrides.items():
+                if v:
+                    env[k] = v
         try:
             proc = subprocess.run(
                 cmd,
@@ -310,14 +315,24 @@ def run_update_script(script_name, args=(), min_interval=60):
                 encoding="utf-8",
                 errors="replace",
                 timeout=60,
+                env=env,
             )
+            out_lines = proc.stdout.strip().splitlines() if proc.stdout else []
+            last_line = out_lines[-1] if out_lines else ""
             if proc.returncode != 0:
-                print(f"[SCRIPT] {script_name} 結束碼 {proc.returncode}: {proc.stderr[-500:]}")
-            elif proc.stdout.strip():
-                print(f"[SCRIPT] {script_name}: {proc.stdout.strip().splitlines()[-1]}")
+                err_msg = last_line or (proc.stderr.strip().splitlines()[-1] if proc.stderr and proc.stderr.strip() else f"exit code {proc.returncode}")
+                SCRIPT_LAST_ERROR[script_name] = err_msg
+                print(f"[SCRIPT] {script_name} 結束碼 {proc.returncode}: {err_msg}")
+                return False
+            SCRIPT_LAST_RUN[key] = time.time()
+            SCRIPT_LAST_ERROR.pop(script_name, None)
+            if last_line:
+                print(f"[SCRIPT] {script_name}: {last_line}")
+            return True
         except Exception as e:
+            SCRIPT_LAST_ERROR[script_name] = str(e)
             print(f"[SCRIPT] 執行 {script_name} 失敗: {e}")
-        return True
+            return False
 
 
 def should_attempt_gap(category, gap_first, gap_last):
@@ -372,7 +387,7 @@ def get_latest_table_date(table_name):
         conn.close()
 
 
-def fill_script_range_gaps(table_name, script_name, start_str, end_str):
+def fill_script_range_gaps(table_name, script_name, start_str, end_str, env_overrides=None):
     existing = get_existing_dates_in_range(table_name, start_str, end_str)
     missing = find_missing_weekdays(start_str, end_str, existing)
     if not missing:
@@ -381,7 +396,7 @@ def fill_script_range_gaps(table_name, script_name, start_str, end_str):
     latest = get_latest_after_hours_date()
     includes_latest = gap_first <= latest <= gap_last
     min_interval = 600 if includes_latest else float("inf")
-    run_update_script(script_name, (gap_first, gap_last), min_interval=min_interval)
+    run_update_script(script_name, (gap_first, gap_last), min_interval=min_interval, env_overrides=env_overrides)
 
 
 def save_futures_records(items):
@@ -455,12 +470,16 @@ def gap_fill_futures_from_finmind(start_str, end_str):
     if not should_attempt_gap("futures", gap_first, gap_last):
         return
 
-    params = urllib.parse.urlencode({
+    query = {
         "dataset": "TaiwanFuturesInstitutionalInvestors",
         "data_id": "TX",
         "start_date": gap_first,
         "end_date": gap_last,
-    })
+    }
+    env_token = os.environ.get("FINMIND_TOKEN", "").strip()
+    if env_token:
+        query["token"] = env_token
+    params = urllib.parse.urlencode(query)
     url = f"https://api.finmindtrade.com/api/v4/data?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     try:
@@ -1134,6 +1153,12 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_error(500, str(e))
 
     # ---------- 5.6 Retail Ratio (法人小台未平倉) ----------
+    def _get_finmind_env(self, qs):
+        token = (self.headers.get("X-FinMind-Token") or qs.get("token", [""])[0] or "").strip()
+        if not token:
+            token = os.environ.get("FINMIND_TOKEN", "").strip()
+        return {"FINMIND_TOKEN": token} if token else None
+
     def _read_retail_balance(self, start_date, end_date):
         conn = get_db_connection()
         try:
@@ -1159,11 +1184,11 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         finally:
             conn.close()
 
-    def _fetch_retail_internal(self, sub_start, sub_end):
+    def _fetch_retail_internal(self, sub_start, sub_end, env_overrides=None):
         rows = self._read_retail_balance(sub_start, sub_end)
         if len(rows) >= 20:
             return rows
-        run_update_script("setup_retail_balance.py", (), min_interval=60)
+        run_update_script("setup_retail_balance.py", (), min_interval=60, env_overrides=env_overrides)
         return self._read_retail_balance(sub_start, sub_end)
 
     def handle_get_retail_ratio(self, qs):
@@ -1171,6 +1196,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             start_date = qs.get("start_date", [None])[0]
             end_date = qs.get("end_date", [None])[0]
             refresh = qs.get("refresh", [""])[0].lower() == "true"
+            env_overrides = self._get_finmind_env(qs)
 
             if not start_date:
                 today = datetime.now().date()
@@ -1180,9 +1206,9 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             latest_expected = get_latest_after_hours_date()
             latest_db = get_latest_table_date("retail_balance")
             if not refresh and (latest_db is None or latest_db < latest_expected):
-                run_update_script("setup_retail_balance.py", (), min_interval=600)
+                run_update_script("setup_retail_balance.py", (), min_interval=600, env_overrides=env_overrides)
 
-            fill_script_range_gaps("retail_balance", "setup_retail_balance.py", start_date, end_date)
+            fill_script_range_gaps("retail_balance", "setup_retail_balance.py", start_date, end_date, env_overrides=env_overrides)
 
             rows = self._read_retail_balance(start_date, end_date)
             if len(rows) >= 20 and not refresh:
@@ -1202,15 +1228,18 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                         break
                     cur_d -= timedelta(days=1)
                 if has_missing_recent:
-                    self._fetch_retail_internal(sub_start, end_date)
+                    self._fetch_retail_internal(sub_start, end_date, env_overrides=env_overrides)
                 final_rows = self._read_retail_balance(start_date, end_date)
-                self.send_json({"source": "refreshed", "data": final_rows})
+                payload = {"source": "refreshed", "data": final_rows}
+                if not final_rows and "setup_retail_balance.py" in SCRIPT_LAST_ERROR:
+                    payload["error"] = SCRIPT_LAST_ERROR["setup_retail_balance.py"]
+                self.send_json(payload)
                 return
 
             # 初次載入、資料不足 20 筆
             end_d = parse_ymd(end_date)
             sub_start = (end_d - timedelta(days=50)).strftime("%Y-%m-%d")
-            fetched = self._fetch_retail_internal(sub_start, end_date)
+            fetched = self._fetch_retail_internal(sub_start, end_date, env_overrides=env_overrides)
             if fetched:
                 orig_rows = self._read_retail_balance(start_date, end_date)
                 out = orig_rows if len(orig_rows) >= 20 else fetched
@@ -1220,6 +1249,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "source": "cache_fallback",
                     "data": rows,
                     "message": "FinMind API 請求失敗，返回快取資料",
+                    "error": SCRIPT_LAST_ERROR.get("setup_retail_balance.py"),
                 })
         except Exception as e:
             self.send_error(500, str(e))
@@ -1230,6 +1260,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             start_date = qs.get("start_date", [None])[0]
             end_date = qs.get("end_date", [None])[0]
             refresh = qs.get("refresh", [""])[0].lower() == "true"
+            env_overrides = self._get_finmind_env(qs)
 
             if not start_date:
                 today = datetime.now().date()
@@ -1237,14 +1268,14 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 start_date = (today - timedelta(days=30)).strftime("%Y-%m-%d")
 
             if refresh:
-                run_update_script("fetch_mtx_total_oi.py", (), min_interval=60)
+                run_update_script("fetch_mtx_total_oi.py", (), min_interval=60, env_overrides=env_overrides)
             else:
                 latest_expected = get_latest_after_hours_date()
                 latest_db = get_latest_table_date("mtx_total_oi")
                 if latest_db is None or latest_db < latest_expected:
-                    run_update_script("fetch_mtx_total_oi.py", (), min_interval=600)
+                    run_update_script("fetch_mtx_total_oi.py", (), min_interval=600, env_overrides=env_overrides)
 
-            fill_script_range_gaps("mtx_total_oi", "fetch_mtx_total_oi.py", start_date, end_date)
+            fill_script_range_gaps("mtx_total_oi", "fetch_mtx_total_oi.py", start_date, end_date, env_overrides=env_overrides)
 
             conn = get_db_connection()
             try:
@@ -1270,10 +1301,13 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             finally:
                 conn.close()
 
-            self.send_json({
+            payload = {
                 "source": "refreshed" if refresh else "database",
                 "data": rows,
-            })
+            }
+            if not rows and "fetch_mtx_total_oi.py" in SCRIPT_LAST_ERROR:
+                payload["error"] = SCRIPT_LAST_ERROR["fetch_mtx_total_oi.py"]
+            self.send_json(payload)
         except Exception as e:
             self.send_error(500, str(e))
 
@@ -1692,6 +1726,19 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     # ---------- 5.15 FinMind Proxy ----------
     def handle_finmind_proxy(self, subpath):
         target_url = f"https://api.finmindtrade.com/{subpath}"
+        env_token = os.environ.get("FINMIND_TOKEN", "").strip()
+        if env_token:
+            parsed = urllib.parse.urlsplit(target_url)
+            q_pairs = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+            if not any(k == "token" and v for k, v in q_pairs):
+                q_pairs = [(k, v) for k, v in q_pairs if k != "token"] + [("token", env_token)]
+                target_url = urllib.parse.urlunsplit((
+                    parsed.scheme,
+                    parsed.netloc,
+                    parsed.path,
+                    urllib.parse.urlencode(q_pairs),
+                    parsed.fragment,
+                ))
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
             "Accept": "application/json",

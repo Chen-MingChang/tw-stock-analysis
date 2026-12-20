@@ -30,12 +30,16 @@ def create_unverified_ssl_context():
 
 
 def fetch_finmind(dataset, data_id, start_date, end_date, timeout=15):
-    params = urllib.parse.urlencode({
+    query = {
         "dataset": dataset,
         "data_id": data_id,
         "start_date": start_date,
         "end_date": end_date,
-    })
+    }
+    token = os.environ.get("FINMIND_TOKEN", "").strip()
+    if token:
+        query["token"] = token
+    params = urllib.parse.urlencode(query)
     url = f"{FINMIND_URL}?{params}"
     req = urllib.request.Request(
         url,
@@ -95,14 +99,14 @@ def main():
         )
         if not inst_rows:
             print(f"[失敗] 查無法人小台未平倉資料 ({start_date} ~ {end_date})")
-            return
+            sys.exit(1)
 
         daily_rows = fetch_finmind(
             "TaiwanFuturesDaily", "MTX", start_date, end_date
         )
         if not daily_rows:
             print(f"[失敗] 查無小台每日行情資料 ({start_date} ~ {end_date})")
-            return
+            sys.exit(1)
 
         # 依日期分組三大法人
         by_date_inst = {}
@@ -169,7 +173,7 @@ def main():
 
         if not records:
             print(f"[失敗] 無有效法人小台未平倉資料可寫入 ({start_date} ~ {end_date})")
-            return
+            sys.exit(1)
 
         conn = sqlite3.connect(DB_PATH)
         try:
@@ -189,6 +193,7 @@ def main():
         print(f"[成功] 已寫入 {len(records)} 筆法人小台未平倉資料 ({start_date} ~ {end_date})")
     except Exception as e:
         print(f"[失敗] {e}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

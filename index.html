@@ -3806,15 +3806,23 @@ body {
       }
       return { startStr, endStr };
     },
+    lastError: {},
+    _fetchWithToken(url) {
+      const token = (localStorage.getItem('finmindApiToken') || '').trim();
+      const headers = token ? { 'X-FinMind-Token': token } : {};
+      return fetch(url, { headers });
+    },
     async getRetailBalance(forceRefresh = false, fromDate = null) {
       const key = 'retail_ratio';
+      this.lastError[key] = '';
       if (forceRefresh) this._clearKey(key);
       const { startStr, endStr } = this._computeRange(fromDate);
       try {
         const url = `/api/retail_ratio?start_date=${startStr}&end_date=${endStr}${forceRefresh ? '&refresh=true' : ''}`;
-        const resp = await fetch(url);
+        const resp = await this._fetchWithToken(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const json = await resp.json();
+        if (json.error) this.lastError[key] = String(json.error).replace(/[<>]/g, '');
         const rows = Array.isArray(json.data) ? json.data : [];
         if (rows.length > 0) {
           const mapped = rows.map(r => ({
@@ -3828,18 +3836,21 @@ body {
         }
         return [];
       } catch (e) {
+        this.lastError[key] = e?.message || '網路請求失敗';
         return this._getCached(key);
       }
     },
     async getMTXTotalOI(forceRefresh = false, fromDate = null) {
       const key = 'mtx_total_oi';
+      this.lastError[key] = '';
       if (forceRefresh) this._clearKey(key);
       const { startStr, endStr } = this._computeRange(fromDate);
       try {
         const url = `/api/mtx_total_oi?start_date=${startStr}&end_date=${endStr}${forceRefresh ? '&refresh=true' : ''}`;
-        const resp = await fetch(url);
+        const resp = await this._fetchWithToken(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const json = await resp.json();
+        if (json.error) this.lastError[key] = String(json.error).replace(/[<>]/g, '');
         const rows = Array.isArray(json.data) ? json.data : [];
         if (rows.length > 0) {
           const mapped = rows.map(r => ({
@@ -3853,6 +3864,7 @@ body {
         }
         return [];
       } catch (e) {
+        this.lastError[key] = e?.message || '網路請求失敗';
         return this._getCached(key);
       }
     },
@@ -6694,6 +6706,12 @@ body {
       }
       if (futuresMap.size === 0) {
         warnings.push('外資期貨未平倉數據載入失敗');
+      }
+      if (firstDate && (retailMap.size === 0 || totalOIMap.size === 0)) {
+        const rErr = MacroMicroAPI.lastError && MacroMicroAPI.lastError.retail_ratio;
+        const oiErr = MacroMicroAPI.lastError && MacroMicroAPI.lastError.mtx_total_oi;
+        const detail = rErr || oiErr;
+        warnings.push(detail ? `韭菜指數數據載入失敗（${detail}）` : '韭菜指數數據載入失敗（可設定 FinMind API Token 或稍後刷新）');
       }
       renderIndicatorsWarnings(warnings);
 

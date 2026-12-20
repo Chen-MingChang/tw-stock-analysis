@@ -30,12 +30,16 @@ def create_unverified_ssl_context():
 
 
 def fetch_finmind(dataset, data_id, start_date, end_date, timeout=15):
-    params = urllib.parse.urlencode({
+    query = {
         "dataset": dataset,
         "data_id": data_id,
         "start_date": start_date,
         "end_date": end_date,
-    })
+    }
+    token = os.environ.get("FINMIND_TOKEN", "").strip()
+    if token:
+        query["token"] = token
+    params = urllib.parse.urlencode(query)
     url = f"{FINMIND_URL}?{params}"
     req = urllib.request.Request(
         url,
@@ -93,7 +97,7 @@ def main():
         )
         if not daily_rows:
             print(f"[失敗] 查無小台每日行情資料 ({start_date} ~ {end_date})")
-            return
+            sys.exit(1)
 
         oi_by_date = {}
         close_by_date = {}
@@ -139,7 +143,7 @@ def main():
 
         if not records:
             print(f"[失敗] 無有效小台總 OI 資料可寫入 ({start_date} ~ {end_date})")
-            return
+            sys.exit(1)
 
         conn = sqlite3.connect(DB_PATH)
         try:
@@ -159,6 +163,7 @@ def main():
         print(f"[成功] 已寫入 {len(records)} 筆小台總 OI 資料 ({start_date} ~ {end_date})")
     except Exception as e:
         print(f"[失敗] {e}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
